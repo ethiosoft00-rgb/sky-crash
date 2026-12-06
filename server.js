@@ -21,7 +21,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 
 /* ---------- .env: created FIRST if missing, then loaded ---------- */
 const ENV_FILE = path.join(dir, ".env");
-if (!fs.existsSync(ENV_FILE)) {
+if (!fs.existsSync(ENV_FILE) && !process.env.SUPABASE_SERVICE_KEY) {
   fs.writeFileSync(ENV_FILE, [
     "SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co",
     "SUPABASE_ANON_KEY=PASTE-ANON-PUBLIC-KEY",
@@ -38,7 +38,7 @@ if (!fs.existsSync(ENV_FILE)) {
   console.log("\n.env was created in " + dir + "\nOpen it, paste your Supabase URL, anon key, service key and database password, then run: node server.js\n");
   process.exit(0);
 }
-for (const line of fs.readFileSync(ENV_FILE, "utf8").split(/\r?\n/)) {
+for (const line of (fs.existsSync(ENV_FILE) ? fs.readFileSync(ENV_FILE, "utf8") : "").split(/\r?\n/)) {
   const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
   if (!m) continue;
   let v = m[2];
@@ -73,7 +73,6 @@ const supabase = createClient(SB_URL, SB_SERVICE, { auth: { persistSession: fals
 /* ---------- database (Postgres). bigint and numeric come back as JS numbers ---------- */
 pg.types.setTypeParser(20, v => Number(v));
 pg.types.setTypeParser(1700, v => parseFloat(v));
-{ const u = new URL(dbUrl()); console.log("DB target:", u.hostname + ":" + (u.port || 5432), "user:", u.username); }
 const pool = new pg.Pool({ connectionString: dbUrl(), max: Number(process.env.DB_POOL || 10),
   ssl: process.env.DB_SSL === "0" ? false : { rejectUnauthorized: false } });
 pool.on("error", e => console.error("pg pool error:", e.message));
