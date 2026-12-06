@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10243a">
+<title>Sky Crash</title>
+<style>
+:root{--sky:#d6eaf7;--ink:#10243a;--card:#fff;--line:#b9d3e6;--go:#0e8f6e;--stop:#e8501a;--mut:#5d7389;--tkh:31px}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:15px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;background:var(--sky);color:var(--ink);min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit}
+input{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:var(--ink);color:#fff;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #2b7bd6;outline-offset:1px}
+.hide{display:none!important}.mut{color:var(--mut)}.go{color:var(--go)}.stop{color:var(--stop)}
+
+/* ---------- ticker ---------- */
+#tkbar{background:#0b1a2b;color:#fff;overflow:hidden;white-space:nowrap;font-size:13px;height:var(--tkh);border-bottom:1px solid #25415f;position:sticky;top:0;z-index:40;display:flex;align-items:center;padding-top:env(safe-area-inset-top)}
+#tk{display:inline-flex;animation:mq 40s linear infinite}#tkbar:hover #tk{animation-play-state:paused}
+.tkh{display:inline-flex;gap:38px;justify-content:space-around;min-width:100vw;padding:0 18px}
+@keyframes mq{to{transform:translateX(-50%)}}
+.ti i{font-style:normal;background:#ffd23f;color:#10243a;border-radius:10px;padding:0 6px;margin-right:4px;font-weight:800}.ti b{color:#4ee3b0}
+
+/* ---------- LOGIN PAGE: everything decorative is the background ---------- */
+#landing{position:relative;min-height:100vh;min-height:100dvh;overflow-x:hidden}
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:#8fd0f5}
+#lcv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.orb{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:.32;mix-blend-mode:screen;background:radial-gradient(circle,var(--c) 0,transparent 62%);animation:drift 20s ease-in-out infinite alternate,hue 14s linear infinite}
+.orb.o1{--c:#ff7a3d;left:-25vmax;top:-20vmax}
+.orb.o2{--c:#7b5ea7;right:-30vmax;top:10vmax;animation-delay:-6s}
+.orb.o3{--c:#17b88c;left:10vmax;bottom:-40vmax;animation-delay:-11s}
+@keyframes drift{to{transform:translate(9vmax,6vmax) scale(1.2)}}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+#deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx{position:absolute;bottom:-110px;text-align:center;animation:rise var(--d,20s) linear infinite backwards;animation-delay:var(--w,0s);will-change:transform,opacity}
+.fx .e{display:block;font-size:42px;line-height:1;filter:drop-shadow(0 0 12px var(--a));animation:sway 2.6s ease-in-out infinite alternate}
+.fx .t{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:14px;font-size:12px;font-weight:800;color:#fff;white-space:nowrap;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 3px 12px #0004;animation:hue 7s linear infinite}
+.fx.bub .e{font-size:34px}
+.fx.bub .t{font-size:15px}
+@keyframes rise{0%{transform:translateY(0) scale(.4);opacity:0}8%{transform:translateY(-12vh) scale(1);opacity:1}82%{opacity:1}100%{transform:translateY(-118vh) scale(1.1);opacity:0}}
+@keyframes sway{from{transform:translateX(-14px) rotate(-9deg)}to{transform:translateX(14px) rotate(9deg)}}
+#lwrap{position:relative;z-index:2;min-height:calc(100vh - var(--tkh));min-height:calc(100dvh - var(--tkh));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 16px calc(26px + env(safe-area-inset-bottom));text-align:center}
+#lwrap h1{font-size:clamp(34px,9vw,58px);letter-spacing:1px;line-height:1.05;background:linear-gradient(90deg,#ffd23f,#ff7a3d,#ff5d8f,#ffd23f);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;filter:drop-shadow(0 3px 0 #10243a99)}
+@keyframes shine{to{background-position:300% 0}}
+#lwrap .tag{font-size:16px;margin:6px 0 16px;color:#fff;text-shadow:0 2px 8px #10243acc;max-width:420px}
+.auth{width:100%;max-width:380px;text-align:left;color:#fff;border-radius:20px;padding:18px;border:1px solid #ffffff55;background:linear-gradient(160deg,rgba(16,36,58,.74),rgba(58,12,110,.58));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 14px 40px #10243a66}
+.auth h2{font-size:22px}.auth .mut{color:#c9dcec}
+.auth input{margin:6px 0;background:#ffffff1f;border:1px solid #ffffff55;color:#fff}
+.auth input::placeholder{color:#ffffffa8}
+.auth input:focus{background:#ffffff33}
+.auth .seg button{background:#ffffff22;color:#fff}
+.auth .seg button.on{background:linear-gradient(90deg,#e8501a,#ff9f1c)}
+.auth .big{width:100%;margin-top:8px;padding:13px;font-size:16px;background:linear-gradient(90deg,#e8501a,#ff9f1c);box-shadow:0 4px 0 #a83a10}
+.auth .big:active{transform:translateY(2px);box-shadow:0 2px 0 #a83a10}
+.auth a{color:#ffd23f}
+.chk{display:flex;align-items:center;font-size:13px;margin:8px 0}.chk input{width:auto;margin:0 8px 0 0}
+#aerr{min-height:20px;margin-top:6px;color:#ffb199;font-weight:600}
+.lfoot{margin-top:16px;font-size:14px;display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.lfoot a{color:#fff;font-weight:700;text-shadow:0 2px 6px #10243acc}
+.lnote{margin-top:12px;font-size:12px;color:#fff;max-width:380px;text-shadow:0 1px 6px #10243a}
+
+/* ---------- shared bits ---------- */
+.seg{display:flex;gap:6px;margin:0 0 10px}.seg button{flex:1;background:#e6f0f8;color:var(--ink)}.seg button.on{background:var(--ink);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px;border-bottom:1px solid #e3edf5;text-align:left;white-space:nowrap}
+
+/* ---------- game ---------- */
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;background:linear-gradient(90deg,#10243a,#1d3b5e);color:#fff;flex-wrap:wrap;gap:8px}
+.hl{display:flex;align-items:baseline;gap:10px}
+.hl b{font-size:20px;letter-spacing:.5px;background:linear-gradient(90deg,#ffd23f,#ff7a3d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hbal{display:flex;gap:8px;align-items:baseline}.hbal b{font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+header .mut{color:#9db7cc}
+.hb{display:flex;gap:8px;align-items:center}
+header button{background:#25415f;padding:7px 12px;white-space:nowrap}
+main{max-width:1100px;margin:16px auto;padding:0 14px;display:grid;grid-template-columns:1fr 290px;gap:14px}
+#stage{position:relative;height:340px;padding:0;overflow:hidden;border:2px solid #fff;box-shadow:0 8px 30px #10243a33}
+#stage.flash{animation:flash .8s}
+@keyframes flash{0%{box-shadow:0 0 0 0 #ffd23f}50%{box-shadow:0 0 40px 12px #ffd23faa}100%{box-shadow:0 8px 30px #10243a33}}
+canvas{width:100%;height:100%;display:block}
+#big{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+#big b{font-size:64px;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #fff8,0 0 18px #fff6}#big span{font-size:14px}
+#hs{font-size:11px;opacity:.75;margin-top:2px}
+.chips{display:flex;gap:6px;overflow:auto;margin-bottom:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{padding:3px 10px;border-radius:20px;background:#e6f0f8;color:var(--ink);font-weight:700;font-size:13px;white-space:nowrap;flex:none}
+.chip.hi{background:#d8f2e9;color:var(--go)}.chip.big{background:#e5dcff;color:#5b3bd6}.chip.gold{background:#ffefb0;color:#9a6700}
+.bets{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.bets .row{display:flex;gap:8px;margin:8px 0}
+.qb{display:flex;gap:6px;margin-bottom:8px}.qb button{flex:1;padding:6px 4px;background:#e6f0f8;color:var(--ink);font-size:13px}
+.bets .act{width:100%;padding:13px 8px;font-size:16px;background:linear-gradient(#17b88c,#0e8f6e);box-shadow:0 4px 0 #0a6b52;transition:transform .08s,box-shadow .08s}
+.bets .act:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #0a6b52}
+.bets .act.out{background:linear-gradient(#ff7a3d,#e8501a);box-shadow:0 4px 0 #b53a10;animation:pulse .6s infinite alternate}
+@keyframes pulse{to{filter:brightness(1.15)}}
+#feed{height:420px;overflow:auto;font-size:13px}
+#feed div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eef4f9}
+#msg{min-height:22px;font-size:14px;font-weight:600;margin-top:8px}
+.nav{display:flex;gap:8px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:var(--tkh);z-index:30}
+.nav button{flex:1;min-width:max-content;background:#e6f0f8;color:var(--ink)}.nav button.on{background:var(--ink);color:#fff}
+.vw{max-width:900px;margin:14px auto;padding:0 14px}
+.wbar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(90deg,#10243a,#1d3b5e);color:#fff}.wbar button{background:#25415f}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end;margin-bottom:14px}
+.pc{border-radius:14px;padding:14px 6px;text-align:center;color:#10243a;animation:rise2 .7s both;min-width:0}
+@keyframes rise2{from{opacity:0;transform:translateY(14px)}}
+.pc .m{font-size:36px;display:block;animation:bob 2.4s ease-in-out infinite}.pc b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}.pc .p{font-size:17px;font-weight:800}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.p1{background:linear-gradient(#ffe27a,#ffc93c);padding-top:26px}.p2{background:linear-gradient(#eef2f6,#c9d3dd)}.p3{background:linear-gradient(#f2c9a0,#d9996a)}
+.cd{text-align:center}.cd .box{display:inline-block;min-width:70px;background:var(--ink);color:#ffd23f;border-radius:10px;padding:6px 8px;margin:0 3px;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.cd small{display:block;font-size:11px;color:#9db7cc;font-weight:400}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}.tg .card .l{font-size:12px;color:var(--mut);display:block}.tg .k{font-size:24px;font-weight:800}
+.pbar{height:16px;border-radius:10px;background:#e3edf5;overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#17b88c,#ffd23f);border-radius:10px;transition:width .8s}
+.trow{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.trow input{flex:1;min-width:160px}
+a.btn{display:inline-block;text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:700;background:var(--ink);color:#fff;text-align:center}
+#vWin .card,#vTeam .card{margin-bottom:14px;overflow:auto}
+#dlg{position:fixed;inset:0;background:#10243aaa;display:grid;place-items:center;z-index:60;padding:12px}
+#dlgBody{max-height:90vh;max-height:90dvh;overflow:auto;width:min(460px,100%)}
+
+/* ---------- phones ---------- */
+@media(max-width:820px){
+ input{font-size:16px}button{min-height:44px}
+ .tkh{gap:26px}
+ header{padding:8px 12px;gap:6px}
+ .hl b{font-size:18px}.hbal b{font-size:20px}
+ .hb{flex-basis:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.hb::-webkit-scrollbar{display:none}
+ header button{padding:6px 12px;min-height:38px;font-size:13px;flex:none}
+ main{grid-template-columns:1fr;margin:10px auto;gap:10px;padding:0 10px}
+ #stage{height:clamp(210px,36vh,290px)}
+ #big b{font-size:clamp(38px,12vw,52px)}
+ .chips{margin-bottom:8px}
+ .bets{gap:8px;margin-top:10px}
+ .bets .card{padding:10px}
+ .bets .row{flex-direction:column;gap:2px;margin:6px 0}
+ .bets .row input{margin:0}
+ .qb button{min-height:36px;padding:4px 2px}
+ .bets .act{min-height:52px;font-size:15px;padding:10px 4px}
+ #feed{height:190px}
+ #app{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .nav{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:50;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;border-top:1px solid var(--line);border-bottom:0;box-shadow:0 -4px 16px #10243a22}
+ .nav button{padding:8px 6px;font-size:13px}
+ .pc .m{font-size:28px}.pc .p{font-size:14px}
+ .cd .box{min-width:58px;font-size:26px}
+ .vw{padding:0 10px}
+ .trow input{min-width:0}
+ th,td{padding:6px 5px}
+ .fx .e{font-size:34px}.fx.bub .e{font-size:28px}
+ .fx:nth-child(3n){display:none}
+ .auth{padding:16px}
+ .orb{width:90vmax;height:90vmax}
+}
+@media(max-width:359px){.bets{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){
+ #tk,.fx,.fx .e,.fx .t,.orb,#lwrap h1,.pc,.pc .m{animation:none}
+ #stage.flash,.bets .act.out{animation:none}
+ .fx{bottom:auto;opacity:.9}
+}
+
+/* =====================================================================
+   FIT-TO-SCREEN (desktop + tablet + phone)
+   Nothing may push the page sideways. Everything shrinks to the screen.
+   Grid/flex children get min-width:0 so wide content (big numbers,
+   long names, tables) shrinks, wraps or is cut with "..." instead.
+   ===================================================================== */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{font-size:clamp(13px,3.6vw,15px)}
+img,canvas,svg,video{max-width:100%}
+#app,#landing,#winHost,#vGame,#vTeam,#vWin,main,main>*,.vw,.vw>*,.card,.bets,.bets>*,.chips,.tg,.tg>*,.pod,.pod>*,.trow,.trow>*,.seg,.seg>*,header,header>*,.hl,.hl>*,.hbal,.hbal>*,.wbar,.wbar>*,.auth,#lwrap,#stage,#big{min-width:0;max-width:100%}
+.card{overflow-wrap:anywhere}
+#vWin .card,#vTeam .card{overflow-x:hidden}
+
+/* ticker: never wider than the screen */
+#tkbar{width:100%;max-width:100vw}
+.ti{flex:none}
+
+/* header: balance shrinks, buttons wrap onto more lines instead of leaving the screen */
+header{width:100%;gap:6px 10px}
+.hl{flex:1 1 auto;overflow:hidden}
+.hl b{white-space:nowrap}
+#who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:32vw}
+.hbal{flex:0 1 auto;overflow:hidden}
+.hbal b{font-size:clamp(15px,5vw,22px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw}
+.hb{flex:1 1 100%;flex-wrap:wrap;overflow:visible;gap:6px}
+header button{flex:1 1 auto;min-width:0;padding:6px 10px;font-size:clamp(11px,3.2vw,14px)}
+
+/* game layout */
+main{grid-template-columns:minmax(0,1fr) minmax(230px,290px);width:100%}
+#stage{height:clamp(200px,38vw,340px)}
+#big{padding:0 8px}
+#big b{font-size:clamp(28px,9vw,64px);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:clip}
+#big span{font-size:clamp(11px,3.2vw,14px);max-width:100%}
+#hs{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{min-height:0}
+
+/* bet panels */
+.bets{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.bets input{min-width:0;width:100%}
+.bets .row{flex-wrap:nowrap}
+.bets .row input{flex:1 1 0}
+.qb button{min-width:0;font-size:clamp(11px,3.2vw,13px)}
+.bets .act{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,3.6vw,16px)}
+
+/* live feed + tables: text wraps inside the screen, no sideways scroll */
+#feed div{gap:8px}
+#feed span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{table-layout:auto;font-size:clamp(11px,3.2vw,13px)}
+th,td{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+#mine,#w-top,#w-big{width:100%}
+
+/* winners board */
+.pod{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
+.pc b,.pc .p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .p{font-size:clamp(12px,3.8vw,17px)}
+.cd .box{min-width:0;font-size:clamp(20px,7vw,34px);padding:6px clamp(4px,2vw,8px)}
+.tg{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+.tg .k{font-size:clamp(16px,5vw,24px);overflow:hidden;text-overflow:ellipsis}
+.trow input{min-width:0}
+.trow .btn,.trow button{flex:1 1 auto}
+
+/* popups */
+#dlg{padding:10px}
+#dlgBody{width:min(460px,100%);max-width:100%}
+
+/* login */
+#lwrap{width:100%;padding-left:clamp(10px,4vw,16px);padding-right:clamp(10px,4vw,16px)}
+#lwrap .tag{font-size:clamp(13px,4vw,16px)}
+.auth{max-width:min(380px,100%)}
+.lnote{max-width:min(380px,100%)}
+
+/* tablet / phone: single column, everything scales down with the screen */
+@media(max-width:820px){
+  main{grid-template-columns:minmax(0,1fr)}
+  #stage{height:clamp(190px,50vw,290px)}
+  #big b{font-size:clamp(28px,12vw,52px)}
+  #feed{height:190px}
+  .hbal b{max-width:40vw}
+  .nav{left:0;right:0;width:100%;gap:4px}
+  .nav button{flex:1 1 0;min-width:0;padding:8px 2px;font-size:clamp(11px,3.4vw,13px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* small phones: bet panels stack so nothing is squeezed */
+@media(max-width:380px){
+  .bets{grid-template-columns:minmax(0,1fr)}
+  .hl b{font-size:16px}
+  .card{padding:10px}
+  .wbar{gap:6px;padding:8px 10px}
+}
+/* big desktop screens: keep the layout centred and bounded */
+@media(min-width:1200px){
+  main{max-width:1100px}
+}
+/* landscape phones: low height, so the stage and login box shrink */
+@media(max-height:480px) and (orientation:landscape){
+  #stage{height:clamp(150px,52vh,230px)}
+  #lwrap{justify-content:flex-start}
+  #lwrap h1{font-size:clamp(24px,6vw,36px)}
+}
+
+/* ===== STAY INSIDE THE SCREEN (PC zoomed in/out + phone) ===== */
+html,body{width:100%;max-width:100%;overflow-x:hidden;position:relative}
+#landing,#lwrap,#app,#winHost,main,header,.nav,.vw,.card,#stage{max-width:100%;min-width:0}
+.auth{min-width:0;width:100%;max-width:min(380px,100%);margin-left:auto;margin-right:auto}
+.lnote{max-width:min(380px,100%)}
+#bg{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;contain:paint}
+#deco{overflow:hidden;width:100%;height:100%}
+.fx{max-width:42vw}
+.fx .t{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#stage{overflow:hidden;contain:paint}
+#big b{max-width:100%}
+.tkh{min-width:0;width:max-content}
+.nav{width:100%;box-sizing:border-box}
+.hb{flex-wrap:wrap}
+table{max-width:100%}
+.card{overflow-wrap:anywhere}
+
+/* ===== TELEGRAM SUPPORT + CHANNEL ICON BUTTONS (usernames/links stay hidden) ===== */
+.sup{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:55;display:flex;flex-direction:column;gap:10px}
+.sup a{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:24px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#229ed9,#1d6fb8);box-shadow:0 4px 14px #10243a66;border:2px solid #fff}
+.sup a#supCs{background:linear-gradient(135deg,#e8501a,#ff9f1c)}
+.sup a:active{transform:scale(.94)}
+@media(max-width:820px){.sup{bottom:calc(84px + env(safe-area-inset-bottom))}.sup a{width:44px;height:44px;font-size:21px}}
+</style></head><body>
+
+<div id="tkbar" aria-label="Top profit players"><div id="tk"><span class="tkh"><span class="ti">🏆 Top profit players appear here</span></span></div></div>
+
+<!-- ===== LOGIN: animated colourful background + glass login box ===== -->
+<div id="landing">
+ <div id="bg" aria-hidden="true"><canvas id="lcv"></canvas><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div id="deco"></div></div>
+ <div id="lwrap">
+  <h1>SKY CRASH</h1>
+  <p class="tag">Watch the plane climb. Cash out before it flies away!</p>
+  <div id="authBox" class="auth">
+   <div class="seg"><button id="m-login" class="on" onclick="setMode('login')">Log in</button><button id="m-register" onclick="setMode('register')">Create account</button></div>
+   <h2 id="aTitle">Welcome back</h2><p class="mut" id="aSub" style="margin-bottom:4px">Log in with your phone number and password.</p>
+   <input id="ph" type="tel" inputmode="tel" placeholder="Phone number" autocomplete="username" autocapitalize="none">
+   <input id="u" class="hide" placeholder="Choose a username" autocomplete="off" autocapitalize="none">
+   <input id="p" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+   <div id="rOnly" class="hide">
+    <input id="rf" placeholder="Invite or agent code (optional)" autocomplete="off" autocapitalize="characters">
+    <label class="chk"><input type="checkbox" id="ad"> I am 18 years or older</label>
+   </div>
+   <button id="goBtn" class="big" onclick="auth()">Log in</button>
+   <p id="fgt" style="margin-top:10px;font-size:14px;text-align:center"><a href="#" onclick="openForgot();return false">Forgot password?</a></p>
+   <p id="aerr" role="alert"></p>
+  </div>
+  <p class="lnote">18+ only. Play responsibly. Every round is provably fair: we publish a hash before betting opens and reveal the seed after the crash.</p>
+  <div class="lfoot"><a href="#" onclick="showView('win');return false">🏆 Winners board</a></div>
+ </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="app" class="hide">
+<header>
+ <div class="hl"><b>SKY CRASH</b><span id="who" class="mut"></span></div>
+ <div class="hbal"><span class="mut">Balance</span><b id="bal">0.00</b><span class="mut">ETB</span></div>
+ <div class="hb"><button onclick="openPw()">Password</button><button id="snd" onclick="toggleSnd()">Sound: on</button><button onclick="openFair()">Fairness</button><button onclick="openLimits()">My limits</button><button id="stf" class="hide" onclick="location='/staff.html'">Staff</button><button onclick="logout()">Log out</button></div>
+</header>
+<nav class="nav" id="nav"><button id="n-game" class="on" onclick="showView('game')">✈️ Game</button><button id="n-win" onclick="showView('win')">🏆 Winners</button><button id="n-team" onclick="showView('team')">👥 Team</button><button onclick="goWallet()">💰 Wallet</button></nav>
+<div id="vTeam" class="vw hide"></div>
+<main id="vGame"><div>
+  <div class="chips" id="hist"></div>
+  <div class="card" id="stage"><canvas id="cv"></canvas><div id="big"><b id="mx">1.00x</b><span id="st" class="mut" aria-live="polite">Connecting…</span><span id="hs" class="mut"></span></div></div>
+  <div class="bets" id="slots"></div><div id="msg" aria-live="polite"></div>
+  <div class="card" style="margin-top:12px"><b>My recent bets</b><div style="overflow:auto;margin-top:6px"><table id="mine"></table></div></div>
+</div>
+<div class="card"><b>Live bets</b><div id="feed"></div></div></main></div>
+
+<div id="winHost" class="hide"><div class="wbar"><button onclick="showView('landing')">← Back to login</button><b>🏆 Winners</b></div>
+<div id="vWin" class="vw">
+ <div class="seg" style="margin-top:4px"><button id="wb-day" onclick="loadWin('day')">Today</button><button id="wb-week" onclick="loadWin('week')">Last 7 days</button><button id="wb-all" onclick="loadWin('all')">All time</button></div>
+ <div id="w-pod"></div>
+ <div class="card"><b>Top profit players</b><div style="margin-top:6px"><table id="w-top"></table></div></div>
+ <div class="card"><b>Biggest single wins</b><div style="margin-top:6px"><table id="w-big"></table></div></div>
+ <div class="card cd"><b>Today's board resets in</b><div id="w-cd" style="margin-top:8px">--</div><p class="mut" style="margin-top:8px;font-size:13px">The daily board resets at midnight (East Africa Time). Profit = winnings minus bets.</p></div>
+</div></div>
+
+<!-- Telegram buttons: icons only, links come from the admin settings -->
+<div class="sup hide" id="sup">
+ <a id="supCs" class="hide" target="_blank" rel="noopener" aria-label="Customer service" title="Customer service">🎧</a>
+ <a id="supCh" class="hide" target="_blank" rel="noopener" aria-label="Telegram channel" title="Telegram channel">
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" aria-hidden="true"><path d="M9.8 15.6l-.4 4.2c.6 0 .9-.3 1.2-.6l2.9-2.7 6 4.4c1.1.6 1.9.3 2.2-1l3.9-18.3c.4-1.6-.6-2.3-1.7-1.9L1.3 9.8C-.2 10.4-.2 11.3 1 11.7l5.9 1.8L20.6 4.9c.6-.4 1.2-.2.7.2z" transform="scale(.9) translate(1 1)"/></svg>
+ </a>
+</div>
+
+<div id="dlg" class="hide"><div class="card" id="dlgBody"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let tok=sessionStorage.tok||"",me=null,ws=null,bal=0,VIEW="landing",AM="login";
+const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:o.body&&JSON.stringify(o.body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed");return d};
+const f2=n=>Number(n).toFixed(2);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ----- login / register (one box, two modes) ----- */
+function setMode(m){AM=m;const rg=m==="register";
+  $("m-login").classList.toggle("on",!rg);$("m-register").classList.toggle("on",rg);
+  $("u").classList.toggle("hide",!rg);$("rOnly").classList.toggle("hide",!rg);$("fgt").classList.toggle("hide",rg);
+  $("aTitle").textContent=rg?"Create your account":"Welcome back";
+  $("aSub").textContent=rg?"Use your phone number. You will log in with it.":"Log in with your phone number and password.";
+  $("goBtn").textContent=rg?"Create account":"Log in";
+  $("p").autocomplete=rg?"new-password":"current-password";$("ph").autocomplete=rg?"tel":"username";
+  $("aerr").textContent="";showView("landing")}
+async function auth(){$("aerr").textContent="";
+  try{let b;
+   if(AM==="login")b={username:$("ph").value.trim(),password:$("p").value};
+   else b={username:$("u").value.trim(),password:$("p").value,contact:$("ph").value.trim(),ref:$("rf").value.trim(),adult:$("ad").checked};
+   const d=await api("/api/"+AM,{method:"POST",body:b});tok=d.token;sessionStorage.tok=tok;
+   if(d.user&&d.user.role!=="player"){location="/staff.html";return} // agents and admins go straight to the staff area
+   start()}catch(e){$("aerr").textContent=e.message}}
+function logout(){sessionStorage.removeItem("tok");location.reload()}
+async function start(){try{me=await api("/api/me")}catch{return}
+  $("landing").classList.add("hide");$("winHost").classList.add("hide");stopLanding();$("app").classList.remove("hide");$("who").textContent=me.username;
+  if(me.role!=="player"){$("stf").classList.remove("hide");$("n-team").classList.add("hide")}
+  setBal(me.balance);buildSlots();loadHist();loadMine();connect();showView("game")}
+const setBal=b=>{bal=Number(b);$("bal").textContent=f2(b)};
+
+/* ----- history, my bets ----- */
+let HR=[];
+async function loadHist(){try{HR=await fetch("/api/rounds").then(r=>r.json());
+  $("hist").innerHTML=HR.map((x,i)=>`<button class="chip ${x.crash>=100?"gold":x.crash>=10?"big":x.crash>=2?"hi":""}" onclick="fairRound(${i})" title="Check round ${x.id}" style="min-height:0">${f2(x.crash)}x</button>`).join("")}catch{}}
+async function loadMine(){try{const r=await api("/api/mybets");
+  $("mine").innerHTML="<tr><th>Time</th><th>Round</th><th>Bet</th><th>Cash-out</th><th>Payout</th><th>Result</th></tr>"+
+  (r.length?r.map(x=>`<tr><td>${esc(new Date(x.t).toLocaleTimeString())}</td><td>${x.rid}</td><td>${f2(x.amt)}</td><td>${x.cash?f2(x.cash)+"x":"-"}</td><td>${f2(x.pay)}</td><td class="${x.status==="won"?"go":x.status==="lost"?"stop":"mut"}">${esc(x.status)}</td></tr>`).join(""):'<tr><td colspan="6" class="mut">No bets yet. Place your first bet in the next round.</td></tr>')}catch{}}
+
+/* ----- game state ----- */
+let G={state:"idle",startAt:0,growth:.00006,endsAt:0,bd:6000,x:1,crash:0,minBet:1,maxBet:1000,hash:""},mine=[null,null],lastSeed=null,pts=[];
+let pend=false,shake=0,lastSec=0,mile=0,seen=false;
+function connect(){ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws?token="+tok);
+  ws.onmessage=e=>on(JSON.parse(e.data));
+  ws.onclose=e=>{if(e.code===4001){logout();return}$("st").textContent="Reconnecting…";setTimeout(connect,1500)}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tok&&ws&&ws.readyState>1)connect()});
+function on(m){const t=m.t;
+  if(t==="hello"){setBal(m.bal);mine=[null,null];(m.bets||[]).forEach(b=>{mine[b.slot]={id:b.id,amt:b.amt}});
+    if(m.snap){Object.assign(G,m.snap);G.endsAt=Date.now()+(m.snap.left||0);G.startAt=Date.now()-(m.snap.elapsed||0)}refresh()}
+  else if(t==="betting"){Object.assign(G,{state:"betting",endsAt:Date.now()+m.left,bd:m.left,hash:m.hash,minBet:m.minBet,maxBet:m.maxBet,x:1});
+    mine=[null,null];$("feed").innerHTML="";pts=[];seen=false;refresh();tone(520,.15,"triangle",.1);tone(780,.2,"triangle",.1,0,.12)}
+  else if(t==="fly"){G.state="flying";G.startAt=Date.now();G.growth=m.growth;refresh();humStart();tone(300,.25,"sawtooth",.06,500)}
+  else if(t==="tick"){G.x=m.x;refresh()}
+  else if(t==="crash"){G.state="crashed";G.x=m.x;G.crash=m.x;lastSeed={id:m.id,seed:m.seed,hash:m.hash};pend=true;
+    refresh();loadHist();loadMine();humStop();noise(.6,.3);tone(220,.7,"sawtooth",.12,-180);if(navigator.vibrate&&mine.some(b=>b))navigator.vibrate(120)}
+  else if(t==="bet")feed(m.name,"bet "+f2(m.amt),"");
+  else if(t==="win")feed(m.name,f2(m.x)+"x","+"+f2(m.pay),"go");
+  else if(t==="mybet"){mine[m.slot]={id:m.id,amt:m.amt};setBal(m.bal);refresh();tone(880,.07,"square",.06)}
+  else if(t==="mywin"){const i=mine.findIndex(b=>b&&b.id===m.id);if(i>=0)mine[i]=null;setBal(m.bal);say(`Won ${f2(m.pay)} at ${f2(m.x)}x`,"go");refresh();
+    [523,659,784,1047].forEach((f,k)=>tone(f,.25,"triangle",.12,0,k*.08));confetti();const s=$("stage");s.classList.remove("flash");void s.offsetWidth;s.classList.add("flash");if(navigator.vibrate)navigator.vibrate([60,40,60])}
+  else if(t==="mylost"){const i=mine.findIndex(b=>b&&b.id===m.id);if(i>=0)mine[i]=null;refresh();tone(180,.25,"sine",.08,-80)}
+  else if(t==="err"){say(m.msg,"stop");tone(140,.2,"square",.07)}
+  else if(t==="idle"){G.state="idle";refresh()}}
+const feed=(n,a,b,c)=>{const d=document.createElement("div");d.innerHTML=`<span>${esc(n)}</span><span>${esc(a)}</span><span class="${c}">${esc(b)}</span>`;$("feed").prepend(d)};
+function say(t,c){$("msg").className=c||"";$("msg").textContent=t}
+
+/* ----- bet panels ----- */
+const savedAmt=i=>{try{return localStorage["amt"+i]||10}catch{return 10}};
+function saveAmt(i){try{localStorage["amt"+i]=$("a"+i).value}catch{}}
+function buildSlots(){$("slots").innerHTML=[0,1].map(i=>`<div class="card"><b>Bet ${i+1}</b>
+  <div class="row"><input id="a${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(savedAmt(i))}" aria-label="Bet amount" onchange="saveAmt(${i})"><input id="c${i}" type="number" inputmode="decimal" min="1.01" step="0.01" placeholder="Auto cash-out (x)" aria-label="Auto cash-out"></div>
+  <div class="qb"><button onclick="qb(${i},'min')">Min</button><button onclick="qb(${i},'half')">½</button><button onclick="qb(${i},'dbl')">2×</button><button onclick="qb(${i},'max')">Max</button></div>
+  <button class="act" id="b${i}" onclick="act(${i})"></button></div>`).join("");refresh()}
+function qb(i,k){const el=$("a"+i);let v=+el.value||G.minBet;
+  v=k==="min"?G.minBet:k==="max"?Math.min(G.maxBet,bal):k==="half"?v/2:v*2;
+  v=Math.max(G.minBet,Math.min(G.maxBet,v));el.value=Math.floor(v*100)/100;saveAmt(i)}
+function act(i){const b=mine[i];
+  if(b&&G.state==="flying")ws.send(JSON.stringify({t:"cashout",id:b.id}));
+  else if(!b&&G.state==="betting"){saveAmt(i);ws.send(JSON.stringify({t:"bet",slot:i,amount:$("a"+i).value,auto:$("c"+i).value||null}))}}
+document.addEventListener("keydown",e=>{ // Space: place bet 1 / cash out
+  if(e.code!=="Space"||/INPUT|TEXTAREA|BUTTON|SELECT/.test(e.target.tagName)||$("app").classList.contains("hide")||VIEW!=="game")return;
+  e.preventDefault();
+  if(G.state==="flying"){const i=mine.findIndex(b=>b);if(i>=0)act(i)}else if(G.state==="betting"&&!mine[0])act(0)});
+function refresh(){
+  const s=G.state;if(s!=="betting")$("mx").textContent=f2(G.x)+"x";$("mx").className=s==="crashed"?"stop":"";
+  $("st").textContent=s==="betting"?"Place your bets…":s==="flying"?"In flight":s==="crashed"?"Flew away":s==="idle"?"Game paused by operator":"…";
+  $("hs").textContent=G.hash?"Round hash: "+G.hash.slice(0,16)+"…":"";$("hs").title=G.hash||"";
+  [0,1].forEach(i=>{const bt=$("b"+i);if(!bt)return;const b=mine[i];bt.classList.toggle("out",!!b&&s==="flying");
+    bt.disabled=!((!b&&s==="betting")||(b&&s==="flying"));
+    bt.textContent=b?(s==="flying"?`Cash out ${f2(b.amt*G.x)}`:`Bet placed: ${f2(b.amt)}`):(s==="betting"?"Place bet":"Wait for next round")})}
+
+/* ----- fairness check & limits ----- */
+const dlg=html=>{$("dlgBody").innerHTML=html+`<p style="margin-top:12px"><button onclick="$('dlg').classList.add('hide')">Close</button></p>`;$("dlg").classList.remove("hide")};
+function fairRound(i){const r=HR[i];if(r)openFair(r.seed,r.id,r.edge,r.hash)}
+function openFair(seed,id,edge,hash){seed=seed||lastSeed?.seed||"";id=id||lastSeed?.id||"";hash=hash||lastSeed?.hash||"";edge=edge??0.03;
+  dlg(`<h3>Check a round</h3><p class="mut">Before each round we publish a hash. After the crash we reveal the seed. Paste them here to recompute the result yourself.</p>
+ <input id="fs" placeholder="Server seed" value="${esc(seed)}" style="margin:6px 0"><input id="fi" placeholder="Round ID" value="${esc(id)}"><input id="fh" placeholder="Hash published before the round" value="${esc(hash)}" style="margin-top:6px"><input id="fe" placeholder="House edge (e.g. 0.03)" value="${esc(edge)}" style="margin-top:6px">
+ <p><button onclick="verify()" style="margin-top:8px">Verify</button></p><div id="fr" aria-live="polite"></div>`)}
+async function verify(){const seed=$("fs").value.trim(),id=$("fi").value.trim(),edge=+$("fe").value,pubh=$("fh").value.trim().toLowerCase();const enc=new TextEncoder();
+  const hex=a=>[...new Uint8Array(a)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const hash=hex(await crypto.subtle.digest("SHA-256",enc.encode(seed)));
+  const key=await crypto.subtle.importKey("raw",enc.encode(seed),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const h=hex(await crypto.subtle.sign("HMAC",key,enc.encode(id)));const r=parseInt(h.slice(0,13),16)/2**52;
+  const c=Math.max(1,Math.floor(100*(1-edge)/(1-r))/100);
+  $("fr").innerHTML=`<p>Seed hash: <small style="word-break:break-all">${hash}</small></p>`+
+   (pubh?(pubh===hash?'<p class="go">Matches the hash published before the round.</p>':'<p class="stop">Does NOT match the published hash.</p>'):"")+
+   `<p>Computed crash: <b>${f2(c)}x</b> <span class="mut">(shown as the cap if the operator's max multiplier is lower)</span></p>`}
+function openLimits(){const pend=me.pendingAt>Date.now()?`<p class="mut" style="margin-top:6px">A new limit of ${me.pendingLimit||"none"} starts ${esc(new Date(me.pendingAt).toLocaleString())}.</p>`:"";
+  dlg(`<h3>My limits</h3><p class="mut">Protect yourself. Lower limits and breaks start immediately. A higher limit starts after 24 hours.</p>
+ <label class="mut">24-hour loss limit (0 = none)</label><input id="ll" type="number" inputmode="decimal" min="0" value="${me.lossLimit}">
+ <label class="mut" style="margin-top:8px;display:block">Take a break for (hours, 0 = no break)</label><input id="eh" type="number" inputmode="numeric" min="0" value="0">
+ ${pend}<p><button onclick="saveLim()" style="margin-top:8px">Save</button></p><p id="lm" aria-live="polite"></p>`)}
+async function saveLim(){try{const r=await api("/api/limits",{method:"POST",body:{lossLimit:$("ll").value,excludeHours:$("eh").value}});me=await api("/api/me");$("lm").textContent=r.note}catch(e){$("lm").textContent=e.message}}
+
+/* ----- sound ----- */
+let SND=true;try{SND=localStorage.snd!=="0"}catch(e){}
+let AC=null,hum=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function tone(f,d,type,v,slide,delay){if(!SND)return;const a=audio();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(v||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d)}
+function noise(d,v){if(!SND)return;const a=audio();if(!a)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=v||.25;s.connect(g);g.connect(a.destination);s.start()}
+function humStart(){humStop();if(!SND)return;const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type="sawtooth";o.frequency.value=70;g.gain.value=.025;o.connect(g);g.connect(a.destination);o.start();hum={o:o,g:g}}
+function humSet(x){if(hum)hum.o.frequency.value=70+Math.min(x,30)*14}
+function humStop(){if(hum){try{hum.o.stop()}catch(e){}hum=null}}
+function toggleSnd(){SND=!SND;try{localStorage.snd=SND?"1":"0"}catch(e){}$("snd").textContent=SND?"Sound: on":"Sound: off";if(!SND)humStop();else tone(660,.12)}
+$("snd").textContent=SND?"Sound: on":"Sound: off";
+document.addEventListener("click",function(){audio()},{once:true});
+
+/* ----- particles ----- */
+const P=[],RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function burst(x,y,n,cols,sp,life){if(RM)n=Math.min(n,8);for(let i=0;i<n;i++){const a=Math.random()*6.283,s=Math.random()*sp;P.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-sp*.3,l:life*(.6+Math.random()*.6),m:life,c:cols[i%cols.length],r:2+Math.random()*3,g:.15})}}
+function confetti(){burst(cv.clientWidth/2,cv.clientHeight/2,60,["#ffd23f","#0e8f6e","#e8501a","#3a86ff","#ff5d8f"],7,70)}
+
+/* ----- sky, clouds, stars, plane ----- */
+const cv=$("cv"),cx=cv.getContext("2d");
+const KF=[[1,"#8fd0f5","#e6f5fd"],[2,"#f7b267","#fde8c8"],[5,"#7b5ea7","#f2a6b8"],[10,"#1b1f4b","#4a3f8f"],[50,"#080b24","#2a1b5c"]];
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return "rgb("+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")+")"};
+function sky(x){let i=0;while(i<KF.length-2&&x>=KF[i+1][0])i++;const k0=KF[i],k1=KF[i+1];const t=Math.min(1,Math.max(0,Math.log(x/k0[0])/Math.log(k1[0]/k0[0])));return [mix(k0[1],k1[1],t),mix(k0[2],k1[2],t),Math.min(1,Math.max(0,(Math.log(x)-Math.log(5))/Math.log(4)))]}
+const CL=Array.from({length:7},()=>({x:Math.random(),y:Math.random()*.6,s:.4+Math.random()*.8,sp:.0003+Math.random()*.0004}));
+const ST=Array.from({length:50},()=>[Math.random(),Math.random()*.8,Math.random()*1.5+.5]);
+const MS=[2,3,5,10,20,50,100,500];
+function plane(px,py,ang,tm,c,sc){c=c||cx;c.save();c.translate(px,py);c.rotate(ang);if(sc)c.scale(sc,sc);c.lineWidth=2;c.strokeStyle="#10243a";
+  c.fillStyle="#e8501a";c.beginPath();c.moveTo(-24,-4);c.lineTo(-36,-22);c.lineTo(-14,-6);c.closePath();c.fill();
+  c.fillStyle="#10243a";c.beginPath();c.moveTo(-6,3);c.lineTo(-18,19);c.lineTo(2,19);c.lineTo(12,3);c.closePath();c.fill();
+  c.fillStyle="#fff";c.beginPath();c.ellipse(0,0,31,9,0,0,6.283);c.fill();c.stroke();
+  c.fillStyle="#e8501a";c.beginPath();c.ellipse(27,0,6,7,0,0,6.283);c.fill();
+  c.fillStyle="#7cc4ee";c.beginPath();c.arc(8,-3,4,0,6.283);c.fill();
+  c.save();c.translate(34,0);c.rotate(tm/40);c.fillStyle="#10243a";c.fillRect(-1,-12,2,24);c.restore();c.restore()}
+function draw(){requestAnimationFrame(draw);
+  if($("app").classList.contains("hide")||VIEW!=="game"||document.hidden)return;
+  const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2),now=Date.now();
+  if(!w||!h)return;
+  if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+  cx.setTransform(d,0,0,d,0,0);
+  const fl=G.state==="flying",cr=G.state==="crashed";
+  if(fl){if(!seen){seen=true;mile=MS.filter(v=>G.x>=v).length}
+    G.x=Math.max(G.x,Math.floor(Math.exp(G.growth*(now-G.startAt))*100)/100);pts.push([now-G.startAt,G.x]);$("mx").textContent=f2(G.x)+"x";humSet(G.x);
+    while(mile<MS.length&&G.x>=MS[mile]){tone(900+mile*120,.18,"triangle",.1);mile++}}
+  else if(G.state==="betting"){mile=0;const s=Math.max(0,Math.ceil((G.endsAt-now)/1000));$("mx").textContent=s+"s";
+    if(s!==lastSec&&s>0&&s<=3)tone(440,.08,"square",.05);lastSec=s}
+  const x=Math.max(1,G.x),sk=sky(x),night=sk[2];
+  $("mx").style.color=cr?"":(night>.35?"#fff":"");$("st").style.color=night>.35?"#cfd6ff":"";$("hs").style.color=night>.35?"#cfd6ff":"";
+  if(shake>.3){cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88}
+  const bg=cx.createLinearGradient(0,0,0,h);bg.addColorStop(0,sk[0]);bg.addColorStop(1,sk[1]);cx.fillStyle=bg;cx.fillRect(-20,-20,w+40,h+40);
+  if(night>.03)ST.forEach((s,i)=>{cx.fillStyle="rgba(255,255,255,"+(night*(.5+.5*Math.sin(now/300+i))).toFixed(2)+")";cx.beginPath();cx.arc(s[0]*w,s[1]*h,s[2],0,6.283);cx.fill()});
+  CL.forEach(c=>{c.x-=c.sp*(1+(fl?Math.min(x,20)*.6:0));if(c.x<-.2)c.x=1.1;const a=c.x*w,b=40+c.y*(h-120),r=16*c.s;cx.fillStyle="rgba(255,255,255,"+(.6-night*.45).toFixed(2)+")";[[0,0,1],[r*.9,-r*.3,1.2],[r*1.8,0,.9],[r*.9,r*.25,1]].forEach(q=>{cx.beginPath();cx.arc(a+q[0],b+q[1],r*q[2],0,6.283);cx.fill()})});
+  const t=pts.length?pts[pts.length-1][0]:0,maxX=Math.max(2,G.x*1.15),maxT=Math.max(8000,t*1.1);
+  const X=ms=>30+ms/maxT*(w-70),Y=v=>h-30-(Math.log(v)/Math.log(maxX))*(h-80);
+  cx.strokeStyle=night>.35?"#ffffff55":"#10243a55";cx.lineWidth=1;cx.beginPath();cx.moveTo(30,h-30);cx.lineTo(w-10,h-30);cx.moveTo(30,10);cx.lineTo(30,h-30);cx.stroke();
+  let px=60,py=h-42+Math.sin(now/400)*2,ang=-.12;
+  if(pts.length>1){const a=pts[pts.length-1],b=pts[Math.max(0,pts.length-8)];px=X(a[0]);py=Y(a[1]);
+    cx.beginPath();pts.forEach((p,i)=>{i?cx.lineTo(X(p[0]),Y(p[1])):cx.moveTo(X(p[0]),Y(p[1]))});
+    cx.strokeStyle=cr?"#e8501a":(x>=5?"#ffd23f":"#10243a");cx.lineWidth=4;cx.shadowColor=cx.strokeStyle;cx.shadowBlur=12;cx.stroke();cx.shadowBlur=0;
+    cx.lineTo(px,h-30);cx.lineTo(X(0),h-30);cx.closePath();const gr=cx.createLinearGradient(0,py,0,h);gr.addColorStop(0,cr?"rgba(232,80,26,.3)":"rgba(255,255,255,.35)");gr.addColorStop(1,"rgba(255,255,255,0)");cx.fillStyle=gr;cx.fill();
+    ang=Math.max(-1.2,Math.min(.2,Math.atan2(Y(a[1])-Y(b[1]),X(a[0])-X(b[0])||1)))}
+  if(cr&&pend){pend=false;burst(px,py,50,["#ff7a1a","#ffd23f","#e8501a","#555"],8,45);if(!RM)shake=14}
+  if(fl&&!RM)P.push({x:px-30,y:py+6,vx:-1.2,vy:0,l:26,m:26,c:"#ffffff",r:3,g:0});
+  if(!cr)plane(px,py,ang,now,cx,w<420?.85:1);
+  for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;if(--p.l<=0){P.splice(i,1);continue}cx.globalAlpha=p.l/p.m;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}cx.globalAlpha=1;
+  if(G.state==="betting"&&G.bd){const f=Math.max(0,Math.min(1,(G.endsAt-now)/G.bd));cx.fillStyle="#0e8f6e";cx.fillRect(0,0,w*f,5)}
+}
+
+/* ----- views: login, game, winners, team ----- */
+function showView(v){VIEW=v;
+  if(!me){const w=v==="win";$("landing").classList.toggle("hide",w);$("winHost").classList.toggle("hide",!w);
+    if(w){$("winHost").appendChild($("vWin"));stopLanding();loadWin()}else startLanding();window.scrollTo(0,0);return}
+  $("winHost").classList.add("hide");if(v==="win")$("app").appendChild($("vWin"));
+  [["game","vGame"],["team","vTeam"],["win","vWin"]].forEach(([k,id])=>{$(id).classList.toggle("hide",k!==v);$("n-"+k).classList.toggle("on",k===v)});
+  if(v==="team")loadTeam();if(v==="win")loadWin();window.scrollTo(0,0)}
+
+let wPer="day",wReset=0,wSkew=0;
+async function loadWin(p){wPer=p||wPer;["day","week","all"].forEach(k=>$("wb-"+k).classList.toggle("on",k===wPer));
+  try{const d=await fetch("/api/leaders?period="+wPer).then(r=>r.json());wReset=d.resetAt;wSkew=d.now-Date.now();
+   const M=["🥇","🥈","🥉"],cls=["p1","p2","p3"],order=[1,0,2];
+   $("w-pod").innerHTML=d.top.length?'<div class="pod">'+order.map(i=>d.top[i]?`<div class="pc ${cls[i]}" style="animation-delay:${i*.15}s"><span class="m">${M[i]}</span><b>${esc(d.top[i].name)}</b><span class="p">+${f2(d.top[i].profit)}</span><small>ETB profit</small></div>`:"<div></div>").join("")+"</div>":'<div class="card mut">No winners yet for this period. Be the first!</div>';
+   $("w-top").innerHTML="<tr><th>#</th><th>Player</th><th>Profit (ETB)</th><th>Bets</th><th>Best</th></tr>"+(d.top.length?d.top.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td class="go">+${f2(x.profit)}</td><td>${x.bets}</td><td>${x.best?f2(x.best)+"x":"-"}</td></tr>`).join(""):'<tr><td colspan="5" class="mut">Nothing yet.</td></tr>');
+   $("w-big").innerHTML="<tr><th>Player</th><th>Bet</th><th>Cash-out</th><th>Won (ETB)</th><th>When</th></tr>"+(d.big.length?d.big.map(x=>`<tr><td>${esc(x.name)}</td><td>${f2(x.bet)}</td><td>${f2(x.x)}x</td><td class="go">${f2(x.win)}</td><td>${esc(new Date(x.t).toLocaleString())}</td></tr>`).join(""):'<tr><td colspan="5" class="mut">Nothing yet.</td></tr>')}catch(e){}}
+function wTick(){if(!wReset||VIEW!=="win")return;const l=Math.max(0,wReset-(Date.now()+wSkew)),p=n=>String(n).padStart(2,"0");
+  $("w-cd").innerHTML=`<span class="box">${p(Math.floor(l/36e5))}<small>hours</small></span><span class="box">${p(Math.floor(l%36e5/6e4))}<small>minutes</small></span><span class="box">${p(Math.floor(l%6e4/1e3))}<small>seconds</small></span>`;
+  if(l===0)setTimeout(()=>loadWin(),1500)}
+setInterval(wTick,1000);setInterval(()=>{if(VIEW==="win")loadWin()},30000);
+
+async function loadTeam(){const T=$("vTeam");T.innerHTML='<div class="card mut">Loading…</div>';
+  try{const d=await api("/api/team/me"),link=location.origin+"/?ref="+d.code,into=d.qualified%d.target,pct=Math.round(into/d.target*100);
+  T.innerHTML=`<div class="card"><b>Invite friends, earn ${esc(d.bonus)} ETB</b>
+  <p class="mut" style="margin-top:4px">Get ${esc(d.bonus)} ETB for every ${esc(d.target)} friends you invite. A friend counts ${d.needDeposit?"after their first approved deposit":"as soon as they sign up"}.${d.limit>0?" You can invite up to "+esc(d.limit)+" friends.":""}</p>
+  <div class="pbar" role="progressbar" aria-valuenow="${into}" aria-valuemin="0" aria-valuemax="${d.target}"><i style="width:${pct}%"></i></div>
+  <p><b>${into} / ${esc(d.target)}</b> friends toward your next bonus</p>
+  <p class="mut" style="margin-top:10px">Your invite link</p>
+  <div class="trow"><input id="tlk" readonly value="${esc(link)}"><button onclick="cpTeam()">Copy</button></div>
+  <p class="mut">Or give your code: <b>${esc(d.code)}</b></p>
+  <div class="trow"><a class="btn" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join me on Sky Crash!")}">Share on Telegram</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Join me on Sky Crash! Sign up here: "+link)}">Share on WhatsApp</a></div></div>
+  <div class="tg"><div class="card"><span class="l">Friends invited</span><div class="k">${d.invited}</div></div><div class="card"><span class="l">Friends who count</span><div class="k go">${d.qualified}</div></div><div class="card"><span class="l">Bonuses earned</span><div class="k">${d.rewards}</div></div><div class="card"><span class="l">Bonus paid (ETB)</span><div class="k">${f2(d.rewards*d.bonus)}</div></div></div>
+  <div class="card"><b>My friends</b><div style="margin-top:6px"><table><tr><th>Friend</th><th>Joined</th><th>Counts</th></tr>${d.friends.length?d.friends.map(f=>`<tr><td>${esc(f.name)}</td><td>${esc(new Date(f.joined).toLocaleDateString())}</td><td>${f.qualified?'<b class="go">Yes</b>':'<span class="mut">Waiting for first deposit</span>'}</td></tr>`).join(""):'<tr><td colspan="3" class="mut">No friends yet. Share your link!</td></tr>'}</table></div></div>`}
+  catch(e){T.innerHTML='<div class="card stop">'+esc(e.message)+'</div>'}}
+function cpTeam(){const el=$("tlk");el.select();try{navigator.clipboard.writeText(el.value)}catch(e){document.execCommand("copy")}}
+
+/* ----- top-profit ticker ----- */
+async function loadTicker(){try{let d=await fetch("/api/leaders?period=day").then(r=>r.json());
+  if(!d.top.length)d=await fetch("/api/leaders?period=week").then(r=>r.json());
+  if(!d.top.length)d=await fetch("/api/leaders?period=all").then(r=>r.json());
+  const it=d.top.slice(0,10).map((x,i)=>`<span class="ti"><i>${i+1}</i>🏆 ${esc(x.name)} <b>+${f2(x.profit)} ETB</b></span>`).join("")||'<span class="ti">🏆 Top profit players appear here. Be the first on the board!</span>';
+  const h=`<span class="tkh">${it}</span>`;$("tk").innerHTML=h+h}catch(e){}}
+loadTicker();setInterval(loadTicker,60000);
+
+/* ----- forgot / change password, wallet link ----- */
+function openForgot(){dlg(`<h3>Forgot password</h3><p class="mut">Send a request to the admins. They check who you are, then give you a temporary password.</p>
+ <input id="fc" type="tel" inputmode="tel" placeholder="Your phone number" value="${esc($("ph").value)}" style="margin:6px 0"><input id="fu" placeholder="Username (optional)"><input id="fn" placeholder="Message (optional)" style="margin-top:6px">
+ <p><button onclick="sendForgot()" style="margin-top:8px">Send request</button></p><p id="fm" aria-live="polite"></p>`)}
+async function sendForgot(){try{await api("/api/forgot",{method:"POST",body:{username:$("fu").value.trim(),contact:$("fc").value.trim(),note:$("fn").value.trim()}});
+  $("fm").className="go";$("fm").textContent="Request sent. An admin will contact you. When you get a temporary password, log in and change it with the Password button."}catch(e){$("fm").className="stop";$("fm").textContent=e.message}}
+function openPw(){dlg(`<h3>Change password</h3><input id="po" type="password" placeholder="Current password" autocomplete="current-password" style="margin:6px 0"><input id="pn" type="password" placeholder="New password (8+ characters)" autocomplete="new-password">
+ <p><button onclick="savePw()" style="margin-top:8px">Save</button></p><p id="pm" aria-live="polite"></p>`)}
+async function savePw(){try{const r=await api("/api/password",{method:"POST",body:{old:$("po").value,new:$("pn").value}});tok=r.token;sessionStorage.tok=tok;$("pm").className="go";$("pm").textContent="Password changed."}catch(e){$("pm").className="stop";$("pm").textContent=e.message}}
+function goWallet(){location=me&&me.role!=="player"?"/staff.html#Wallet":"/wallet.html"}
+{const q=new URLSearchParams(location.search),rc=q.get("ref")||q.get("agent")||q.get("invite");if(rc){$("rf").value=rc;setMode("register")}}
+["ph","u","p","rf"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key==="Enter")auth()}));
+
+/* ----- login background: colourful sky, a plane that keeps taking off, and floating decorations that appear one by one ----- */
+const DECO=[["✈️","Sky Crash","#e8501a","#ff9f1c"],["🧑‍✈️","2.35x","#0e8f6e","#17b88c",1],["🎲","Dice","#5b3bd6","#8f6bff"],["👩‍🚀","Cashed out!","#d6336c","#ff6b9a",1],
+ ["💣","Mines","#1d5fa8","#4aa3f0"],["🧑‍🎤","5.10x","#9a6700","#ffb703",1],["🔮","Plinko","#0e8f6e","#17b88c"],["🧙","10x!","#5b3bd6","#8f6bff",1],
+ ["🎡","Lucky Wheel","#d6336c","#ff6b9a"],["👨‍🔧","Nice!","#e8501a","#ff9f1c",1],["🃏","Cards","#1d5fa8","#4aa3f0"],["👩‍💼","1.80x","#0e8f6e","#17b88c",1],
+ ["🎰","Slots","#9a6700","#ffb703"],["🚀","Rocket","#3a0ca3","#7209b7"]];
+(function(){const D=22,n=DECO.length;
+ $("deco").innerHTML=DECO.map((o,i)=>{const left=4+((i*29+(i%3)*7)%80); // spread across the width
+  return `<div class="fx${o[4]?" bub":""}" style="left:${left}%;--a:${o[2]};--b:${o[3]};--d:${D}s;--w:${(i*D/n).toFixed(2)}s"><span class="e" style="animation-delay:${(-i*.37).toFixed(2)}s">${o[0]}</span><span class="t">${o[1]}</span></div>`}).join("")})();
+let LR=null,LC=$("lcv"),LX=LC.getContext("2d"),L={t0:0,crashAt:5,state:0,tc:0};
+function startLanding(){if(LR)return;L.t0=performance.now();L.state=0;L.crashAt=3+Math.random()*6;LR=requestAnimationFrame(lloop)}
+function stopLanding(){if(LR){cancelAnimationFrame(LR);LR=null}}
+function lloop(now){LR=requestAnimationFrame(lloop);if(document.hidden)return;
+  const c=LC,x=LX,w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  x.setTransform(d,0,0,d,0,0);
+  let el=(now-L.t0)/1000,m=Math.exp(.28*el);
+  if(L.state===0&&m>=L.crashAt){L.state=1;L.tc=now}
+  if(L.state===1){m=L.crashAt;el=Math.log(m)/.28;if(now-L.tc>1500){L.state=0;L.t0=now;L.crashAt=2+Math.random()*8;el=0;m=1}}
+  const sk=sky(Math.max(1,m)),night=sk[2];
+  const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,sk[0]);bg.addColorStop(1,sk[1]);x.fillStyle=bg;x.fillRect(0,0,w,h);
+  if(night>.03)ST.forEach((s2,i)=>{x.fillStyle="rgba(255,255,255,"+(night*(.5+.5*Math.sin(now/300+i))).toFixed(2)+")";x.beginPath();x.arc(s2[0]*w,s2[1]*h,s2[2]*(w<600?1.2:1),0,6.283);x.fill()});
+  CL.forEach((cl,i)=>{const a=((cl.x*w-now*cl.sp*.05*(1+i*.1))%(w+160)+w+160)%(w+160)-80,b=60+cl.y*(h-160),r=(w<600?12:16)*cl.s;x.fillStyle="rgba(255,255,255,"+(.6-night*.45).toFixed(2)+")";[[0,0,1],[r*.9,-r*.3,1.2],[r*1.8,0,.9]].forEach(q=>{x.beginPath();x.arc(a+q[0],b+q[1],r*q[2],0,6.283);x.fill()})});
+  const maxM=Math.max(2,m*1.15),maxT=Math.max(7,el*1.1),X=t=>24+t/maxT*(w-100),Y=v=>h-30-Math.log(v)/Math.log(maxM)*(h-110);
+  x.beginPath();x.moveTo(X(0),Y(1));for(let i=1;i<=60;i++){const t=el*i/60;x.lineTo(X(t),Y(Math.max(1,Math.exp(.28*t))))}
+  x.strokeStyle=L.state?"#e8501a":(m>=5?"#ffd23f":"#ffffffcc");x.lineWidth=4;x.shadowColor=x.strokeStyle;x.shadowBlur=12;x.stroke();x.shadowBlur=0;
+  const px=X(el),py=Y(Math.max(1,m)),ang=Math.max(-1.1,Math.min(0,-Math.atan(.28*m*maxT/maxM*.6)));
+  if(L.state===0)plane(px,py,ang,now,x,w<600?.9:1.15);else{x.font="44px serif";x.textAlign="center";x.fillText("💥",px,py)}
+  x.textAlign="right";x.font="800 "+(w<600?30:42)+"px 'Avenir Next','Segoe UI',sans-serif";x.fillStyle=L.state?"#ff8a5c":"#fff";x.shadowColor="#10243acc";x.shadowBlur=8;
+  x.fillText(L.state?"Flew away!":m.toFixed(2)+"x",w-16,76);x.shadowBlur=0}
+
+/* ----- Telegram support + channel (links come from the admin settings, refreshed every 2 minutes) ----- */
+async function loadContact(){try{const d=await fetch("/api/contact").then(r=>r.json());
+  const a=$("supCs"),b=$("supCh");
+  a.href=d.support||"#";a.classList.toggle("hide",!d.support);
+  b.href=d.channel||"#";b.classList.toggle("hide",!d.channel);
+  $("sup").classList.toggle("hide",!d.support&&!d.channel)}catch(e){}}
+loadContact();setInterval(loadContact,120000);
+
+startLanding();
+draw();
+if(tok)start();
+</script></body></html>

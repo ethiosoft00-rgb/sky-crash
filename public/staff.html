@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff - Sky Crash</title>
+<style>
+:root{--sky:#d6eaf7;--ink:#10243a;--card:#fff;--line:#b9d3e6;--go:#0e8f6e;--stop:#e8501a;--mut:#5d7389}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;background:var(--sky);color:var(--ink);min-height:100vh}
+button,input,select{font:inherit}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+button{cursor:pointer;border:0;border-radius:8px;padding:8px 12px;font-weight:700;background:var(--ink);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2b7bd6;outline-offset:1px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:linear-gradient(90deg,#10243a,#1d3b5e);color:#fff;flex-wrap:wrap;gap:8px}
+header .r{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header button{background:#25415f}
+.w{max-width:1150px;margin:16px auto;padding:0 14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.tabs button{background:#e6f0f8;color:var(--ink)}.tabs button.on{background:var(--ink);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.g label,label.l{font-size:12px;color:var(--mut);display:block}
+.k{font-size:22px;font-weight:800;word-break:break-all}.k.s{font-size:14px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;border-bottom:1px solid #e3edf5;text-align:left;white-space:nowrap}
+.go{color:var(--go)}.stop{color:var(--stop)}.mut{color:var(--mut)}
+.ok{background:var(--go)}.no{background:var(--stop)}.sm{padding:4px 8px;font-size:12px}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:12px}.row>div{flex:1;min-width:150px}
+h3{margin:16px 0 8px}
+#modal{position:fixed;inset:0;background:#10243aaa;display:grid;place-items:center;z-index:9}#modal.hide{display:none}
+.hide{display:none}
+@media(max-width:700px){header{padding:10px 12px}.w{margin:10px auto;padding:0 10px}.g{grid-template-columns:1fr 1fr}.k{font-size:18px}button{min-height:40px}input,select{font-size:16px}.tabs{flex-wrap:nowrap;overflow-x:auto}.tabs button{white-space:nowrap}}
+</style></head><body>
+<header><b>SKY CRASH - STAFF</b><div class="r"><span id="who"></span><button onclick="location='/'">Game</button><button onclick="logout()">Log out</button></div></header>
+<div class="w"><div class="tabs" id="tabs"></div><div id="tab" role="region" aria-live="polite"></div></div>
+<div id="modal" class="hide"><div class="card" style="width:min(520px,94vw)" id="mbody"></div></div>
+<script>
+const $=id=>document.getElementById(id),tok=sessionStorage.tok;let me=null;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:o.body&&JSON.stringify(o.body)});const d=await r.json().catch(()=>({}));if(r.status===401)location="/?login=agent";if(!r.ok)throw new Error(d.error||"Request failed");return d};
+const f2=n=>Number(n).toFixed(2),when=t=>t?new Date(t).toLocaleString():"";
+const cell=c=>c&&c.h!==undefined?c.h:esc(c);
+const tbl=(h,rows)=>`<div class="card"><table><tr>${h.map(x=>`<th>${esc(x)}</th>`).join("")}</tr>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${cell(c)}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${h.length}" class="mut">Nothing here yet.</td></tr>`}</table></div>`;
+const stat=(n,v,small)=>`<div class="card"><label class="l">${esc(n)}</label><div class="k${small?" s":""}">${esc(v)}</div></div>`;
+const modal=h=>{$("mbody").innerHTML=h+`<p style="margin-top:12px"><button onclick="$('modal').classList.add('hide')">Close</button></p>`;$("modal").classList.remove("hide")};
+function logout(){sessionStorage.removeItem("tok");location="/?login=agent"}
+const ADMIN=["Overview","Wallet","Players","Resets","Team","Agents","Settings","Ledger","Audit log"],AGENT=["Overview","Wallet","Players"];
+let TABS=[],cur=0,pf="pending",rf="pending";
+(async()=>{if(!tok)return location="/?login=agent";try{me=await api("/api/me")}catch{return location="/?login=agent"}
+  if(!["admin","agent"].includes(me.role))return location="/";
+  $("who").textContent=me.username+" ("+me.role+")";TABS=me.role==="admin"?ADMIN:AGENT;
+  $("tabs").innerHTML=TABS.map((t,i)=>`<button id="t${i}" onclick="go(${i})">${esc(t)}</button>`).join("");
+  const h=decodeURIComponent(location.hash.slice(1)),i=TABS.indexOf(h);go(i>=0?i:0)})();
+
+async function go(i){cur=i;TABS.forEach((_,j)=>$("t"+j).classList.toggle("on",i===j));const T=$("tab"),n=TABS[i];T.textContent="Loading...";
+ try{
+ if(n==="Overview"){
+  if(me.role==="agent"){const a=await api("/api/agent/me");
+   T.innerHTML=`<div class="g">${stat("Your login link (staff login page)",location.origin+"/?login=agent&u="+a.username,1)}${stat("Your player signup link",location.origin+"/?agent="+a.ref,1)}${stat("Your agent code",a.ref)}${stat("Commission",a.commission+"%")}${stat("Your players",a.players)}${stat("Net from your players (ETB)",f2(a.net))}${stat("Your earnings (ETB)",f2(a.earnings))}</div>
+   <p class="mut">The login link is only for you. The signup link and code are what you give to players.</p>`}
+  else{const[s,f,rs]=await Promise.all([api("/api/admin/stats"),api("/api/admin/finance"),api("/api/admin/resets")]);
+   T.innerHTML=`<div class="g">${stat("Players",s.players)}${stat("Credits held by players",f2(s.creditsHeld))}${stat("Deposits approved (ETB)",f2(f.depositsApproved.s)+" / "+f.depositsApproved.n)}${stat("Withdrawals approved (ETB)",f2(f.withdrawalsApproved.s)+" / "+f.withdrawalsApproved.n)}${stat("Deposits waiting",f.depositsPending.n+" / "+f2(f.depositsPending.s))}${stat("Withdrawals waiting",f.withdrawalsPending.n+" / "+f2(f.withdrawalsPending.s))}${stat("Password reset requests",rs.length)}</div>
+   <div class="g">${stat("Game profit today",f2(s.today.ggr))}${stat("Game profit 7 days",f2(s.days7.ggr))}${stat("Game profit all time",f2(s.all.ggr))}${stat("Return to players (all time)",(s.all.rtp??"-")+(s.all.rtp?"%":""))}</div>`}}
+ if(n==="Wallet"){const[d,w]=await Promise.all([api("/api/staff/payments?type=deposit&status="+pf),api("/api/staff/payments?type=withdraw&status="+pf)]);
+  const H=["ID","Time","Player","Agent","Bank","Amount","Reference / pay to","Status","By","Actions"];
+  const row=x=>[x.id,when(x.t),x.username,x.agent||"-",x.method,f2(x.amt),x.ref||x.account,{h:`<span class="${x.status==="approved"?"go":x.status==="rejected"?"stop":"mut"}">${esc(x.status)}</span>`},x.handled_by||"",
+   x.status==="pending"?{h:`<button class="ok sm" onclick="decide(${x.id},'approve')">Approve</button> <button class="no sm" onclick="decide(${x.id},'reject')">Reject</button>`}:esc(x.note)];
+  T.innerHTML=`<div class="row"><div style="max-width:200px"><label class="l" for="pf">Show</label><select id="pf" onchange="pf=this.value;go(cur)"><option value="pending">Waiting</option><option value="all">All</option></select></div></div>
+  <h3>Deposit requests (${d.length})</h3><p class="mut" style="margin-bottom:6px">Check the transaction ID in your bank app before you approve. Approve adds credits to the player.</p>`+tbl(H,d.map(row))+
+  `<h3>Withdrawal requests (${w.length})</h3><p class="mut" style="margin-bottom:6px">Credits are already held. Approve after you send the money to the account shown. Reject gives the credits back.</p>`+tbl(H,w.map(row));$("pf").value=pf}
+ if(n==="Players"){const u=await api("/api/staff/players"),ad=me.role==="admin";
+  T.innerHTML=tbl(["ID","Player","Status","Credits","Deposited","Withdrawn","Bet total","Agent","Invited by",...(ad?["Actions"]:[])],u.map(x=>[x.id,x.username,x.status,f2(x.bal),f2(x.deposits),f2(x.withdrawals),f2(x.wagered),x.agent||"-",x.inviter||"-",
+   ...(ad?[{h:`<button class="sm" onclick="see(${x.id})">See</button> <button class="sm" onclick="resetPw(${x.id},'${esc(x.username)}')">Reset password</button> <button class="sm" onclick="adjust(${x.id})">Credits</button> <button class="sm" onclick="ban(${x.id},'${x.status==="active"?"banned":"active"}')">${x.status==="active"?"Ban":"Restore"}</button> <button class="sm" onclick="assign(${x.id})">Set agent</button>`}]:[])]))}
+ if(n==="Resets"){const r=await api("/api/admin/resets?status="+rf);
+  T.innerHTML=`<div class="row"><div style="max-width:200px"><label class="l" for="rf">Show</label><select id="rf" onchange="rf=this.value;go(cur)"><option value="pending">Waiting</option><option value="all">All</option></select></div></div><p class="mut" style="margin-bottom:8px">A green check means the contact the player typed matches the one they registered with. If it does not match, verify the person another way before you reset.</p>`+
+  tbl(["ID","Time","Player","Contact typed","Registered contact","Match","Message","Status","Actions"],r.map(x=>[x.id,when(x.t),x.username,x.contact,x.registered||"-",{h:x.matched?'<b class="go">✓</b>':'<b class="stop">✗</b>'},x.note,x.status+(x.handled_by?" ("+x.handled_by+")":""),
+   x.status==="pending"?{h:`<button class="ok sm" onclick="resetPw(${x.uid},'${esc(x.username)}')">Reset password</button> <button class="sm" onclick="dismiss(${x.id})">Dismiss</button>`}:""]));$("rf").value=rf}
+ if(n==="Team"){const d=await api("/api/admin/team"),I=d.inviters;
+  const sum=I.reduce((a,x)=>({inv:a.inv+x.invited,q:a.q+x.qualified,dep:a.dep+x.deposits}),{inv:0,q:0,dep:0});
+  const rich=[...I].sort((a,b)=>b.deposits-a.deposits).slice(0,10);
+  T.innerHTML=`<div class="g">${stat("Players who invited",I.length)}${stat("Friends invited",sum.inv)}${stat("Friends who qualified",sum.q)}${stat("Deposits by invited friends (ETB)",f2(sum.dep))}${stat("Bonus rule",d.bonus+" ETB per "+d.target+" friends")}${stat("Default invite limit",d.defaultLimit||"unlimited")}</div>
+  <h3>Most invites</h3>`+tbl(["#","Player","Code","Invited","Qualified","Bonuses won","Invite limit","Actions"],I.map((x,i)=>[i+1,x.username,x.code,x.invited,x.qualified,x.paid||0,x.lim===null?"default":x.lim===0?"unlimited":x.lim,{h:`<button class="sm" onclick="invLimit(${x.id},'${esc(x.username)}',${x.lim===null?"null":x.lim})">Set limit</button> <button class="sm" onclick="see(${x.id})">See</button>`}]))+
+  `<h3>Richest invites (friends' deposits and balance)</h3>`+tbl(["#","Inviter","Friends","Their deposits (ETB)","Their balance now (ETB)"],rich.map((x,i)=>[i+1,x.username,x.invited,f2(x.deposits),f2(x.balance)]))+
+  `<h3>Who invited whom</h3>`+tbl(["Time","Friend","Invited by","Qualified","Deposits (ETB)","Balance (ETB)"],d.links.map(x=>[when(x.created),x.invitee,x.inviter,{h:x.qualified?'<b class="go">yes</b>':'<span class="mut">no</span>'},f2(x.deposits),f2(x.bal)]))}
+ if(n==="Agents"){const a=await api("/api/admin/agents");
+  T.innerHTML=`<div class="card" style="margin-bottom:12px"><b>Create agent</b><div class="row" style="margin-top:8px"><div><label class="l" for="au">Username</label><input id="au" autocomplete="off"></div><div><label class="l" for="ap">Password (8+)</label><input id="ap" type="password" autocomplete="new-password"></div><div><label class="l" for="ac">Commission % of player losses</label><input id="ac" type="number" min="0" max="50" step="0.1" value="5"></div><div style="flex:0"><button onclick="mkAgent()">Create</button></div></div><span id="am"></span></div>`+
+  tbl(["ID","Agent","Login link (agent only)","Player signup link","Status","Commission","Players","Net from players","Earnings","Actions"],a.map(x=>[x.id,x.username,location.origin+"/?login=agent&u="+x.username,location.origin+"/?agent="+x.ref_code,x.status,x.commission+"%",x.players,f2(x.net),f2(x.earnings),{h:`<button class="sm" onclick="agentCm(${x.id},${Number(x.commission)})">Commission</button> <button class="sm" onclick="resetPw(${x.id},'${esc(x.username)}')">Reset password</button> <button class="sm" onclick="agentSt(${x.id},'${x.status==="active"?"banned":"active"}')">${x.status==="active"?"Suspend":"Restore"}</button>`}]))}
+ if(n==="Settings"){const d=await api("/api/admin/settings"),s=d.settings;
+  const L={houseEdge:"House edge (0.03 = 3%)",minBet:"Min bet",maxBet:"Max bet",maxWin:"Max win per bet",maxMult:"Max multiplier",bettingMs:"Betting time (ms)",pauseMs:"Pause after crash (ms)",growth:"Flight speed (growth/ms)",startCredits:"Starting credits for new players (use 0 for real money)",maxBetsPerUser:"Bets per player per round (1-2)",
+   minDeposit:"Min deposit (ETB)",minWithdraw:"Min withdrawal (ETB)",maxWithdraw:"Max withdrawal per request (ETB)",agentMaxApprove:"Agent approval limit per payment (0 = agents cannot approve)",
+   referralTarget:"Referral: friends needed for one bonus",referralBonus:"Referral: bonus per group (ETB, 0 = off)",referralNeedDeposit:"Referral: friend counts after first approved deposit (1 = yes, 0 = on signup)",inviteLimit:"Max friends one player can invite (0 = unlimited)",
+   cbeAccount:"CBE account number",boaAccount:"BOA account number",accName:"Account holder name (shown to players)"};
+  const STR=["cbeAccount","boaAccount","accName"];window._keys=Object.keys(L);
+  T.innerHTML=`<div class="card"><label><input type="checkbox" id="s_enabled" ${s.enabled?"checked":""} style="width:auto"> Game enabled (stops after the current round when off)</label><div class="g" style="margin-top:12px">${_keys.map(k=>`<div><label class="l" for="s_${k}">${esc(L[k])}</label><input id="s_${k}" ${STR.includes(k)?'type="text"':'type="number" step="any"'} value="${esc(s[k])}"></div>`).join("")}</div>
+  <p class="mut" style="margin:10px 0">House edge and speed apply from the next round; everything else applies immediately. Every change is written to the audit log.</p><button onclick="saveS()">Save settings</button> <span id="sm"></span></div>`}
+ if(n==="Ledger"){const r=await api("/api/admin/ledger");T.innerHTML=tbl(["Time","Player","Type","Amount","Balance","Note"],r.map(x=>[when(x.t),x.username,x.type,f2(x.amt),f2(x.bal_after),x.note]))}
+ if(n==="Audit log"){const r=await api("/api/admin/audit");T.innerHTML=tbl(["Time","By","Action","Detail"],r.map(x=>[when(x.t),x.actor,x.action,x.detail]))}
+ }catch(e){T.textContent=e.message}}
+
+async function decide(id,action){let note="";if(action==="reject"){note=prompt("Reason for rejecting (the player will see it):")||""}else if(!confirm("Approve payment #"+id+"? For a deposit, check the transaction ID in your bank app first."))return;
+  try{await api("/api/staff/payments/"+id,{method:"POST",body:{action,note}});go(cur)}catch(e){alert(e.message)}}
+async function see(id){try{const u=await api(`/api/admin/users/${id}/detail`);
+  const r=[["ID",u.id],["Username",u.username],["Role",u.role],["Status",u.status],["Contact (phone / Telegram)",u.contact||"-"],["Joined",when(u.created)],["Last login",when(u.last_login)||"-"],["Credits",f2(u.bal)],["Deposited",f2(u.deposits)],["Withdrawn",f2(u.withdrawals)],["Bet total",f2(u.wagered)],["Game profit / loss",f2(u.profit)],["Agent",u.agent||"-"],["Invited by",u.inviter||"-"],["Invite code",u.invite_code||"-"],["Friends invited / qualified",u.invited+" / "+u.qualified]];
+  modal(`<h3>${esc(u.username)}</h3><table>${r.map(x=>`<tr><th>${esc(x[0])}</th><td>${esc(x[1])}</td></tr>`).join("")}</table>
+  <p class="mut" style="margin-top:8px">Passwords are stored encrypted, so nobody (including admins) can read them. If the player forgot theirs, use Reset password and give them the temporary one.</p>
+  <p style="margin-top:8px"><button onclick="resetPw(${u.id},'${esc(u.username)}')">Reset password</button></p>`)}catch(e){alert(e.message)}}
+async function resetPw(id,name){const c=prompt("Reset password for "+name+".\nType a temporary password (8+ characters), or leave empty to generate one:");if(c===null)return;
+  try{const r=await api(`/api/admin/users/${id}/reset-password`,{method:"POST",body:{password:c}});
+  modal(`<h3>Password reset: ${esc(name)}</h3><p>Temporary password (shown only now):</p><p class="k" id="pwv" style="margin:8px 0">${esc(r.password)}</p><p><button onclick="navigator.clipboard&&navigator.clipboard.writeText($('pwv').textContent)">Copy</button></p>
+  <p class="mut" style="margin-top:8px">Send it to the player privately. They log in with it and change it with the Password button. Their old sessions were signed out.</p>`);if(cur===3||cur===2)go(cur)}catch(e){alert(e.message)}}
+async function dismiss(id){try{await api(`/api/admin/resets/${id}/dismiss`,{method:"POST",body:{}});go(cur)}catch(e){alert(e.message)}}
+async function invLimit(id,name,lim){const v=prompt("Invite limit for "+name+"\n(empty = use the default, 0 = unlimited):",lim===null?"":lim);if(v===null)return;
+  try{await api(`/api/admin/users/${id}/invite-limit`,{method:"POST",body:{limit:v}});go(cur)}catch(e){alert(e.message)}}
+async function adjust(id){const a=prompt("Amount to add (negative to remove):");if(!a)return;const n=prompt("Reason (kept in the ledger):")||"";try{await api(`/api/admin/users/${id}/credit`,{method:"POST",body:{amount:a,note:n}});go(cur)}catch(e){alert(e.message)}}
+async function ban(id,s){try{await api(`/api/admin/users/${id}/status`,{method:"POST",body:{status:s}});go(cur)}catch(e){alert(e.message)}}
+async function assign(id){const a=prompt("Agent ID (leave empty to remove the agent):");if(a===null)return;try{await api(`/api/admin/players/${id}/agent`,{method:"POST",body:{agentId:a}});go(cur)}catch(e){alert(e.message)}}
+async function mkAgent(){try{const r=await api("/api/admin/agents",{method:"POST",body:{username:$("au").value.trim(),password:$("ap").value,commission:$("ac").value}});go(cur);alert("Agent created.\nAgent login link: "+location.origin+"/?login=agent&u="+$("au").value.trim()+"\nPlayer code (for the agent to share with players): "+r.ref)}catch(e){$("am").textContent=e.message}}
+async function agentCm(id,c){const v=prompt("New commission % (0-50):",c);if(v===null)return;try{await api("/api/admin/agents/"+id,{method:"POST",body:{commission:v}});go(cur)}catch(e){alert(e.message)}}
+async function agentSt(id,s){try{await api("/api/admin/agents/"+id,{method:"POST",body:{status:s}});go(cur)}catch(e){alert(e.message)}}
+async function saveS(){const b={enabled:$("s_enabled").checked};_keys.forEach(k=>b[k]=$("s_"+k).value);try{const r=await api("/api/admin/settings",{method:"PUT",body:b});$("sm").textContent=r.note}catch(e){$("sm").textContent=e.message}}
+</script></body></html>
