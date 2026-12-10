@@ -379,7 +379,7 @@ async function loadMine(){try{const r=await api("/api/mybets");
   (r.length?r.map(x=>`<tr><td>${esc(new Date(x.t).toLocaleTimeString())}</td><td>${x.rid}</td><td>${f2(x.amt)}</td><td>${x.cash?f2(x.cash)+"x":"-"}</td><td>${f2(x.pay)}</td><td class="${x.status==="won"?"go":x.status==="lost"?"stop":"mut"}">${esc(x.status)}</td></tr>`).join(""):'<tr><td colspan="6" class="mut">No bets yet. Place your first bet in the next round.</td></tr>')}catch{}}
 
 /* ----- game state ----- */
-let G={state:"idle",startAt:0,growth:.00006,endsAt:0,bd:6000,x:1,crash:0,minBet:1,maxBet:1000,hash:""},mine=[null,null],lastSeed=null,pts=[];
+let G={state:"idle",startAt:0,growth:.00006,endsAt:0,bd:6000,x:1,crash:0,minBet:1,maxBet:100000,hash:""},mine=[null,null],lastSeed=null,pts=[];
 let pend=false,shake=0,lastSec=0,mile=0,seen=false;
 function connect(){ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws?token="+tok);
   ws.onmessage=e=>on(JSON.parse(e.data));

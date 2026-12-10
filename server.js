@@ -112,14 +112,15 @@ async function findUsers(idf) {
 }
 
 /* ---------- settings (admin controlled, validated ranges, cached and refreshed) ---------- */
-const DEF = { enabled: true, houseEdge: 0.03, minBet: 1, maxBet: 1000, maxWin: 10000, maxMult: 1000,
+// newPlayerDays is 0 = the new-account bet limit is OFF (any player can bet any amount up to maxBet).
+const DEF = { enabled: true, houseEdge: 0.03, minBet: 1, maxBet: 100000, maxWin: 1000000, maxMult: 1000,
   bettingMs: 6000, pauseMs: 3000, growth: 0.00006, startCredits: 0, maxBetsPerUser: 2,
   minDeposit: 50, minWithdraw: 100, maxWithdraw: 50000, agentMaxApprove: 0,
   referralTarget: 10, referralBonus: 100, referralNeedDeposit: 1, inviteLimit: 0,
   maxRoundPayout: 0, dailyLossStop: 0, lossStopFrom: 0, bankCash: 0, newPlayerDays: 0, newMaxBet: 10, newMaxWithdraw: 500,
   profitHours: 5, profitTargetPct: 3,
   cbeAccount: "1000676405058", boaAccount: "189018436", accName: "",
-  tgSupport: "TE21HUSH", tgChannel: "https://t.me/Lucky21_Wheel" };
+  tgSupport: "ELVORA_ZENIX", tgChannel: "https://t.me/trademarketg308" };
 const RANGE = { houseEdge: [0, 0.2], minBet: [0.01, 1e6], maxBet: [0.01, 1e6], maxWin: [1, 1e8], maxMult: [1.1, 100000],
   bettingMs: [3000, 30000], pauseMs: [1000, 15000], growth: [0.00002, 0.0003], startCredits: [0, 1e6], maxBetsPerUser: [1, 2],
   minDeposit: [1, 1e7], minWithdraw: [1, 1e7], maxWithdraw: [1, 1e8], agentMaxApprove: [0, 1e8],
@@ -622,8 +623,7 @@ async function placeBet(ws, m) {
   const c = toC(m.amount), slot = m.slot === 1 ? 1 : 0;
   const auto = m.auto ? Math.floor(Number(m.auto) * 100 + 1e-6) / 100 : null;
   if (!(c >= toC(S.minBet) && c <= toC(S.maxBet))) return `Bet must be between ${S.minBet} and ${S.maxBet}`;
-  if (S.newPlayerDays > 0 && Date.now() - (u.created || 0) < S.newPlayerDays * 864e5 && c > toC(S.newMaxBet))
-    return `New accounts can bet up to ${S.newMaxBet} ETB for their first ${S.newPlayerDays} days`;
+  // (the old "new accounts can only bet a few birr" rule was removed: every player can bet any amount)
   if (auto !== null && !(auto >= 1.01 && auto <= S.maxMult)) return "Auto cash-out must be 1.01 or higher";
   const mineNow = [...rd.bets.values()].filter(b => b.uid === u.id);
   if (mineNow.length >= S.maxBetsPerUser) return "Bet limit for this round reached";
@@ -705,6 +705,21 @@ wss.on("connection", async (ws, req) => {
   } catch (e) { console.warn("Supabase REST check failed:", e.message); }
 
   await refreshS(); S = getS();
+
+  // One-time update: remove the new-player bet limit, raise the bet limit, set the new Telegram links.
+  // It runs only once (a marker row is saved), so links and limits that admins change later are never overwritten.
+  if (!(await one("SELECT 1 FROM settings WHERE k='migr_v2'"))) {
+    const put = (k, v) => run("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", [k, JSON.stringify(v)]);
+    await put("newPlayerDays", 0);
+    await put("maxBet", 100000);
+    await put("maxWin", 1000000);
+    await put("tgSupport", "ELVORA_ZENIX");
+    await put("tgChannel", "https://t.me/trademarketg308");
+    await put("migr_v2", true);
+    await refreshS(); S = getS();
+    console.log("Settings updated: new-player bet limit removed, Telegram links changed.");
+  }
+
   // If the server stopped mid-round, refund every bet that was never settled.
   await tx(async c => {
     for (const b of await q("SELECT * FROM bets WHERE status='active' FOR UPDATE", [], c)) {
