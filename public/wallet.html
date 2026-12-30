@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wallet - Sky Crash</title>
+<style>
+:root{--sky:#d6eaf7;--ink:#10243a;--card:#fff;--line:#b9d3e6;--go:#0e8f6e;--stop:#e8501a;--mut:#5d7389}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;background:var(--sky);color:var(--ink);min-height:100vh}
+button,input,select{font:inherit}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);margin:4px 0 10px}
+button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;font-weight:700;background:var(--ink);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2b7bd6;outline-offset:1px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:linear-gradient(90deg,#10243a,#1d3b5e);color:#fff}
+header .r{display:flex;gap:12px;align-items:center}header button{background:#25415f;padding:7px 12px}
+main{max-width:1000px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.wide{grid-column:1/-1;overflow:auto}
+label{font-size:13px;color:var(--mut)}
+.acct{background:#f1f7fc;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:8px 0 12px}
+.acct b{font-size:20px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.acct button{padding:4px 10px;margin-left:8px;background:#25415f;font-size:13px}
+ol{padding-left:18px;color:var(--mut);font-size:13px;margin-bottom:10px}
+.act{width:100%;background:linear-gradient(#17b88c,#0e8f6e)}
+.mut{color:var(--mut)}.go{color:var(--go)}.stop{color:var(--stop)}
+.msg{min-height:20px;font-size:13px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;border-bottom:1px solid #e3edf5;text-align:left;white-space:nowrap}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><b>SKY CRASH - WALLET</b><div class="r"><span>Balance <b id="bal">0.00</b> ETB</span><button onclick="location='/'">Back to game</button></div></header>
+<main>
+  <section class="card">
+    <h3>Deposit</h3>
+    <ol><li>Send the money to the account below.</li><li>Copy the transaction ID from your bank receipt.</li><li>Enter the amount and the ID. Credits arrive after staff confirm the transfer.</li></ol>
+    <label for="dm">Bank</label>
+    <select id="dm" onchange="showAcct()"><option value="CBE">Commercial Bank of Ethiopia (CBE)</option><option value="BOA">Bank of Abyssinia (BOA)</option></select>
+    <div class="acct"><span class="mut">Send to</span><br><b id="an">-</b><button onclick="copyAcct()">Copy</button><br><span class="mut" id="ah"></span></div>
+    <label for="da">Amount (ETB)</label><input id="da" type="number" min="1" step="0.01" inputmode="decimal">
+    <label for="dr">Transaction ID</label><input id="dr" autocomplete="off" placeholder="e.g. FT24123ABCDE">
+    <button class="act" onclick="deposit()">Submit deposit</button>
+    <div class="msg" id="dmsg" role="status" aria-live="polite"></div>
+  </section>
+  <section class="card">
+    <h3>Withdraw</h3>
+    <p class="mut" id="wlim" style="margin-bottom:10px"></p>
+    <label for="wm">Send my money to</label>
+    <select id="wm"><option value="CBE">CBE</option><option value="BOA">BOA</option></select>
+    <label for="wacc">My account number</label><input id="wacc" inputmode="numeric" autocomplete="off">
+    <label for="wa">Amount (ETB)</label><input id="wa" type="number" min="1" step="0.01" inputmode="decimal">
+    <button class="act" style="background:linear-gradient(#ff7a3d,#e8501a)" onclick="withdraw()">Request withdrawal</button>
+    <div class="msg" id="wmsg" role="status" aria-live="polite"></div>
+    <p class="mut" style="font-size:12px;margin-top:6px">Credits are held while staff review your request. You can cancel a waiting request below.</p>
+  </section>
+  <section class="card wide"><h3>My payments</h3><table id="hist"></table></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),tok=sessionStorage.tok;let INFO=null;
+if(!tok)location="/";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:o.body&&JSON.stringify(o.body)});const d=await r.json().catch(()=>({}));if(r.status===401)location="/";if(!r.ok)throw new Error(d.error||"Request failed");return d};
+const f2=n=>Number(n).toFixed(2);
+const say=(id,t,c)=>{$(id).className="msg "+(c||"");$(id).textContent=t};
+function showAcct(){const a=INFO.accounts[$("dm").value];$("an").textContent=a.number||"-";$("ah").textContent=a.name?("Account name: "+a.name):""}
+function copyAcct(){navigator.clipboard&&navigator.clipboard.writeText($("an").textContent)}
+async function load(){INFO=await api("/api/wallet/info");$("bal").textContent=f2(INFO.balance);showAcct();
+  $("da").placeholder="Min "+INFO.minDeposit;$("wa").placeholder="Min "+INFO.minWithdraw;
+  $("wlim").textContent="Minimum "+INFO.minWithdraw+" ETB, maximum "+INFO.maxWithdraw+" ETB per request.";
+  const h=await api("/api/wallet/history");
+  $("hist").innerHTML="<tr><th>Date</th><th>Type</th><th>Bank</th><th>Amount</th><th>Reference / account</th><th>Status</th><th>Note</th><th></th></tr>"+
+   (h.length?h.map(x=>`<tr><td>${esc(new Date(x.t).toLocaleString())}</td><td>${esc(x.type)}</td><td>${esc(x.method)}</td><td>${f2(x.amt)}</td><td>${esc(x.ref||x.account)}</td><td class="${x.status==="approved"?"go":x.status==="rejected"?"stop":"mut"}">${esc(x.status)}</td><td>${esc(x.note)}</td><td>${x.type==="withdraw"&&x.status==="pending"?`<button onclick="cancelW(${x.id})">Cancel</button>`:""}</td></tr>`).join(""):'<tr><td colspan="8" class="mut">No payments yet. Make a deposit to start.</td></tr>')}
+async function deposit(){try{await api("/api/wallet/deposit",{method:"POST",body:{method:$("dm").value,amount:$("da").value,ref:$("dr").value}});say("dmsg","Deposit submitted. Waiting for staff to confirm.","go");$("dr").value="";$("da").value="";load()}catch(e){say("dmsg",e.message,"stop")}}
+async function withdraw(){try{await api("/api/wallet/withdraw",{method:"POST",body:{method:$("wm").value,account:$("wacc").value,amount:$("wa").value}});say("wmsg","Withdrawal requested. Credits are on hold until it is reviewed.","go");$("wa").value="";load()}catch(e){say("wmsg",e.message,"stop")}}
+async function cancelW(id){try{await api("/api/wallet/withdraw/"+id+"/cancel",{method:"POST"});load()}catch(e){say("wmsg",e.message,"stop")}}
+load().catch(()=>{location="/"});
+</script></body></html>
