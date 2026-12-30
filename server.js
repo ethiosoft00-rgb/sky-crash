@@ -1,4 +1,4 @@
-﻿// SKY CRASH - standalone crash game server on Supabase (Postgres).  /*PROTECTION-V1*/
+// SKY CRASH - standalone crash game server on Supabase (Postgres).  /*PROTECTION-V1*/
 // Run: node server.js
 //   1st run: creates a .env file (Supabase URL, anon key, service key, DB password, port, secrets) and stops.
 //   Fill in .env, then run again.
@@ -62,9 +62,12 @@ function dbUrl() {
   const pw = process.env.SUPABASE_DB_PASSWORD || "";
   if (!pw || /PASTE/.test(pw)) { console.error("Set SUPABASE_DB_PASSWORD in .env (Project Settings > Database), or set DATABASE_URL."); process.exit(1); }
   const host = (process.env.SUPABASE_POOLER_HOST || "").trim();
-  return host
-    ? `postgresql://postgres.${ref}:${encodeURIComponent(pw)}@${host}:${process.env.SUPABASE_DB_PORT||5432}/postgres`   // session pooler (works over IPv4)
-    : `postgresql://postgres:${encodeURIComponent(pw)}@db.${ref}.supabase.co:5432/postgres`; // direct (IPv6)
+  if (!host) {
+    console.error("SUPABASE_POOLER_HOST is missing. Configure the Supabase Session Pooler host in Render.");
+    process.exit(1);
+  }
+  console.log("Using Supabase Session Pooler:", host, "User:", `postgres.${ref}`);
+  return `postgresql://postgres.${ref}:${encodeURIComponent(pw)}@${host}:${process.env.SUPABASE_DB_PORT||5432}/postgres`;
 }
 
 // Supabase REST client (service key = full access, server side ONLY, never send it to the browser)
